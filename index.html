@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario Pro - Soft UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    
+.hero-gradient{background:linear-gradient(135deg,#2563eb,#7c3aed,#06b6d4);color:white}
+.stat-card:nth-child(1){background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
+.stat-card:nth-child(2){background:linear-gradient(135deg,#dcfce7,#bbf7d0)}
+.stat-card:nth-child(3){background:linear-gradient(135deg,#fef3c7,#fde68a)}
+.stat-card:nth-child(4){background:linear-gradient(135deg,#ede9fe,#ddd6fe)}
+.stat-card:nth-child(5){background:linear-gradient(135deg,#fee2e2,#fecaca)}
+.stat-card:nth-child(6){background:linear-gradient(135deg,#cffafe,#a5f3fc)}
+tbody tr:hover{background:#eff6ff!important}
+
+</style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <header class="hero-gradient backdrop-blur-md border border-slate-100 p-6 rounded-3xl shadow-lg space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <h1 class="text-3xl font-bold tracking-tight text-white">📦 Sistema de Inventario Pro</h1>
+                        <div class="flex gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-full border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Listo
+                            </span>
+                            <span id="camera-status" class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-600 bg-slate-100 rounded-full border border-slate-200">
+                                <i data-lucide="aperture" class="w-3.5 h-3.5 text-slate-500"></i> Cámara: lista
+                            </span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">🚀 Control de productos, entradas, salidas, QR y respaldo de datos.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <button onclick="openModal('modal-producto')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Nuevo producto
+                </button>
+                <button onclick="openModal('modal-movimiento'); setMovType('ENTRADA');" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Registrar ingreso
+                </button>
+                <button onclick="openModal('modal-movimiento'); setMovType('SALIDA');" class="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Registrar salida
+                </button>
+                <button onclick="exportBackupJSON()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="database" class="w-4 h-4"></i> Backup JSON
+                </button>
+                <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar CSV
+                </button>
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-500 hover:bg-slate-600 text-white text-sm font-medium rounded-2xl shadow-sm transition-all active:scale-95 cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Restaurar backup
+                    <input type="file" id="import-json" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                </label>
+            </div>
+        </header>
+
+        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Productos</span>
+                <div class="mt-2"><span class="text-3xl font-bold text-slate-900" id="m-unique">0</span></div>
+            </div>
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Stock</span>
+                <div class="mt-2"><span class="text-3xl font-bold text-slate-900" id="m-stock">0</span></div>
+            </div>
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Valor Total</span>
+                <div class="mt-2"><span class="text-xl font-bold text-slate-900" id="m-value">S/ 0.00</span></div>
+            </div>
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Entradas Hoy</span>
+                <div class="mt-2"><span class="text-3xl font-bold text-slate-900" id="m-entries">0</span></div>
+            </div>
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Salidas Hoy</span>
+                <div class="mt-2"><span class="text-3xl font-bold text-slate-900" id="m-exits">0</span></div>
+            </div>
+            <div class="stat-card border border-white/50 p-5 rounded-2xl shadow-md">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Bajo Stock</span>
+                <div class="mt-2"><span class="text-3xl font-bold text-emerald-600" id="m-low">0</span></div>
+            </div>
+        </section>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <section class="lg:col-span-2 bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="package" class="w-5 h-5 text-blue-600"></i>
+                        <h2 class="text-lg font-bold text-slate-900">Inventario actual</h2>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openCamera()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 text-xs font-medium rounded-xl hover:bg-slate-100 transition-colors">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Escanear QR
+                        </button>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 text-xs font-medium rounded-xl hover:bg-slate-100 transition-colors cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Subir imagen QR
+                            <input type="file" id="qr-file-input" accept="image/*" class="hidden" onchange="scanQRFile(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div id="camera-container" class="hidden p-4 bg-slate-50 border-b border-slate-100 text-center">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Escáner en Vivo</span>
+                        <button onclick="closeCamera()" class="text-rose-500 text-xs font-semibold">Cerrar Cámara</button>
+                    </div>
+                    <div id="reader" class="mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white"></div>
+                </div>
+
+                <div class="overflow-x-auto custom-scroll flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                <th class="py-4 px-6">Código</th>
+                                <th class="py-4 px-6">Producto</th>
+                                <th class="py-4 px-6">Categoría</th>
+                                <th class="py-4 px-6">Marca</th>
+                                <th class="py-4 px-6 text-right">Precio</th>
+                                <th class="py-4 px-6 text-right">Stock</th>
+                                <th class="py-4 px-6 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <aside class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 flex flex-col">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-slate-600"></i>
+                        <h2 class="text-lg font-bold text-slate-900">Historial</h2>
+                    </div>
+                    <button onclick="clearHistory()" class="text-xs text-rose-500 hover:underline">Limpiar</button>
+                </div>
+                <div class="flex-1 overflow-y-auto custom-scroll max-h-[450px]" id="history-container">
+                    </div>
+            </aside>
+        </main>
+    </div>
+
+    <div id="modal-producto" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Agregar Nuevo Producto</h3>
+            <form id="form-producto" class="space-y-4" onsubmit="saveProduct(event)">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Código QR / Barras</label>
+                    <input type="text" id="p-code" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Nombre del Producto</label>
+                    <input type="text" id="p-name" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Categoría</label>
+                        <input type="text" id="p-cat" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Marca</label>
+                        <input type="text" id="p-brand" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Precio (S/)</label>
+                        <input type="number" id="p-price" step="0.01" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Stock Inicial</label>
+                        <input type="number" id="p-stock" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-producto')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium rounded-xl">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-movimiento" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-xl border border-slate-100">
+            <h3 id="mov-title" class="text-lg font-bold text-slate-900 mb-4">Registrar Movimiento</h3>
+            <form id="form-movimiento" class="space-y-4" onsubmit="saveMovement(event)">
+                <input type="hidden" id="mov-type">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Seleccionar Producto</label>
+                    <select id="mov-code" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-500">
+                        </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Cantidad</label>
+                    <input type="number" id="mov-qty" min="1" required class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-movimiento')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium rounded-xl">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl">Procesar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Datos Iniciales por Defecto si localstorage está vacío
+        const defaultProducts = [
+            { code: "TEC-001", name: "Computadora de Escritorio Pro", category: "Hardware", brand: "Dell", price: 3500.00, stock: 5 },
+            { code: "TEC-002", name: "Laptop UltraSlim 14\"", category: "Portátiles", brand: "Lenovo", price: 2800.00, stock: 3 },
+            { code: "TEC-003", name: "Mouse Ergonómico Inalámbrico", category: "Accesorios", brand: "Logitech", price: 120.00, stock: 20 },
+            { code: "TEC-004", name: "Monitor Gamer 27\" QHD", category: "Monitores", brand: "ASUS", price: 1500.00, stock: 10 }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('inv_products')) || defaultProducts;
+        let history = JSON.parse(localStorage.getItem('inv_history')) || [];
+        let html5QrCode = null;
+
+        const penFormatter = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
+
+        // INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderAll();
+        });
+
+        // RENDERIZAR TODO EL DASHBOARD
+        function renderAll() {
+            renderTable();
+            renderHistory();
+            renderMetrics();
+            populateProductSelect();
+            localStorage.setItem('inv_products', JSON.stringify(products));
+            localStorage.setItem('inv_history', JSON.stringify(history));
+        }
+
+        // DIBUJAR TABLA DE INVENTARIO
+        function renderTable() {
+            const tbody = document.getElementById('inventory-tbody');
+            tbody.innerHTML = '';
+
+            products.forEach(p => {
+                const total = p.price * p.stock;
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-4 px-6 font-mono text-xs text-slate-400">#${p.code}</td>
+                    <td class="py-4 px-6 font-medium text-slate-900">${p.name}</td>
+                    <td class="py-4 px-6 text-slate-500">${p.category}</td>
+                    <td class="py-4 px-6 text-slate-500">${p.brand}</td>
+                    <td class="py-4 px-6 text-right font-medium">${penFormatter.format(p.price)}</td>
+                    <td class="py-4 px-6 text-right font-semibold ${p.stock <= 3 ? 'text-amber-600' : 'text-slate-700'}">${p.stock}</td>
+                    <td class="py-4 px-6 text-right font-bold text-slate-900">${penFormatter.format(total)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // DIBUJAR HISTORIAL
+        function renderHistory() {
+            const container = document.getElementById('history-container');
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-16 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mb-3 border border-slate-100">
+                            <i data-lucide="inbox" class="w-5 h-5 text-slate-400"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-500">Todavía no hay movimientos registrados.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = `<div class="space-y-3"></div>`;
+            const wrapper = container.querySelector('div');
+
+            history.slice().reverse().forEach(h => {
+                const isEntry = h.type === 'ENTRADA';
+                const badgeClass = isEntry ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100';
+                const icon = isEntry ? 'arrow-up-right' : 'arrow-down-left';
+
+                const div = document.createElement('div');
+                div.className = "p-3 rounded-2xl border border-slate-100 bg-slate-50/50 flex flex-col gap-1.5";
+                div.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${badgeClass}">
+                            <i data-lucide="${icon}" class="w-3 h-3"></i> ${h.type}
+                        </span>
+                        <span class="text-[10px] font-medium text-slate-400">${h.date} | ${h.time}</span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-800">${h.detail}</p>
+                    <p class="text-[11px] text-slate-500">Cantidad: <span class="font-bold text-slate-700">${h.qty} u.</span></p>
+                `;
+                wrapper.appendChild(div);
+            });
+            lucide.createIcons();
+        }
+
+        // CALCULAR MÉTRICAS
+        function renderMetrics() {
+            const unique = products.length;
+            const stock = products.reduce((acc, p) => acc + p.stock, 0);
+            const value = products.reduce((acc, p) => acc + (p.price * p.stock), 0);
+            const lowStock = products.filter(p => p.stock <= 3).length;
+
+            // Filtrar movimientos de hoy
+            const todayStr = new Date().toLocaleDateString('es-PE');
+            const entriesToday = history.filter(h => h.type === 'ENTRADA' && h.date === todayStr).length;
+            const exitsToday = history.filter(h => h.type === 'SALIDA' && h.date === todayStr).length;
+
+            document.getElementById('m-unique').textContent = unique;
+            document.getElementById('m-stock').textContent = stock;
+            document.getElementById('m-value').textContent = penFormatter.format(value);
+            document.getElementById('m-low').textContent = lowStock;
+            document.getElementById('m-entries').textContent = entriesToday;
+            document.getElementById('m-exits').textContent = exitsToday;
+
+            const lowBadge = document.getElementById('m-low');
+            if(lowStock > 0) {
+                lowBadge.className = "text-3xl font-bold text-rose-600 animate-pulse";
+            } else {
+                lowBadge.className = "text-3xl font-bold text-emerald-600";
+            }
+        }
+
+        // LLENAR SELECTS DINÁMICOS
+        function populateProductSelect() {
+            const select = document.getElementById('mov-code');
+            select.innerHTML = '<option value="">-- Selecciona un Producto --</option>';
+            products.forEach(p => {
+                select.innerHTML += `<option value="${p.code}">${p.name} (#${p.code})</option>`;
+            });
+        }
+
+        // ACCIONES DE MODALES
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function setMovType(type) {
+            document.getElementById('mov-type').value = type;
+            document.getElementById('mov-title').textContent = type === 'ENTRADA' ? 'Registrar Ingreso de Mercadería' : 'Registrar Salida de Mercadería';
+        }
+
+        // PROCESAR FORMULARIO: NUEVO PRODUCTO
+        function saveProduct(e) {
+            e.preventDefault();
+            const code = document.getElementById('p-code').value.trim().toUpperCase();
+            
+            if(products.some(p => p.code === code)) {
+                alert("Error: Ya existe un producto con ese código.");
+                return;
+            }
+
+            const newProd = {
+                code: code,
+                name: document.getElementById('p-name').value.trim(),
+                category: document.getElementById('p-cat').value.trim(),
+                brand: document.getElementById('p-brand').value.trim(),
+                price: parseFloat(document.getElementById('p-price').value),
+                stock: parseInt(document.getElementById('p-stock').value)
+            };
+
+            products.push(newProd);
+            
+            // Registrar en historial
+            logHistory('ENTRADA', `Registro inicial de: ${newProd.name}`, newProd.stock);
+
+            document.getElementById('form-producto').reset();
+            closeModal('modal-producto');
+            renderAll();
+        }
+
+        // PROCESAR FORMULARIO: INGRESO O SALIDA
+        function saveMovement(e) {
+            e.preventDefault();
+            const code = document.getElementById('mov-code').value;
+            const qty = parseInt(document.getElementById('mov-qty').value);
+            const type = document.getElementById('mov-type').value;
+
+            if(!code) return;
+
+            const product = products.find(p => p.code === code);
+            if(!product) return;
+
+            if(type === 'SALIDA' && product.stock < qty) {
+                alert(`Error: Stock insuficiente. Solo tienes ${product.stock} unidades.`);
+                return;
+            }
+
+            if(type === 'ENTRADA') {
+                product.stock += qty;
+            } else {
+                product.stock -= qty;
+            }
+
+            logHistory(type, `${product.name}`, qty);
+            document.getElementById('form-movimiento').reset();
+            closeModal('modal-movimiento');
+            renderAll();
+        }
+
+        // AGREGAR AL HISTORIAL
+        function logHistory(type, detail, qty) {
+            const now = new Date();
+            history.push({
+                type: type,
+                detail: detail,
+                qty: qty,
+                date: now.toLocaleDateString('es-PE'),
+                time: now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+            });
+        }
+
+        function clearHistory() {
+            if(confirm("¿Seguro que deseas vaciar el historial de movimientos?")) {
+                history = [];
+                renderAll();
+            }
+        }
+
+        // ==================== CÁMARA Y QR FUNCIONAL ====================
+        function openCamera() {
+            document.getElementById('camera-container').classList.remove('hidden');
+            document.getElementById('camera-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> Cámara: Activa`;
+            
+            html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (qrCodeMessage) => {
+                    handleQRScanned(qrCodeMessage);
+                    closeCamera();
+                },
+                (errorMessage) => { /* Ignorar errores de búsqueda continuos */ }
+            ).catch(err => {
+                alert("No se pudo acceder a la cámara: " + err);
+                closeCamera();
+            });
+        }
+
+        function closeCamera() {
+            if(html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('camera-container').classList.add('hidden');
+                    document.getElementById('camera-status').innerHTML = `<i data-lucide="aperture" class="w-3.5 h-3.5 text-slate-500"></i> Cámara: lista`;
+                    lucide.createIcons();
+                });
+            } else {
+                document.getElementById('camera-container').classList.add('hidden');
+            }
+        }
+
+        // PROCESAR SUBIDA DE IMAGEN CON QR
+        function scanQRFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const html5QrCodeFile = new Html5Qrcode("reader");
+            html5QrCodeFile.scanFile(file, true)
+                .then(qrCodeMessage => {
+                    handleQRScanned(qrCodeMessage);
+                })
+                .catch(err => {
+                    alert("No se encontró ningún código QR válido en la imagen.");
+                });
+        }
+
+        // QUÉ HACER CUANDO ENCUENTRA UN CÓDIGO (Cámara o Archivo)
+        function handleQRScanned(code) {
+            const codeClean = code.trim().toUpperCase();
+            const existingProduct = products.find(p => p.code === codeClean);
+
+            if(existingProduct) {
+                // Si existe el producto, abre el formulario de movimiento configurado para ese producto
+                openModal('modal-movimiento');
+                setMovType('ENTRADA');
+                document.getElementById('mov-code').value = existingProduct.code;
+                alert(`Código detectado: #${existingProduct.code} (${existingProduct.name}). Elige la cantidad a mover.`);
+            } else {
+                // Si no existe, abre la ventana para crear el nuevo producto con el código ya puesto
+                if(confirm(`El código #${codeClean} no existe. ¿Quieres registrarlo como un nuevo producto?`)) {
+                    openModal('modal-producto');
+                    document.getElementById('p-code').value = codeClean;
+                }
+            }
+        }
+
+        // ==================== RESPALDOS EXPORT/IMPORT ====================
+        function exportBackupJSON() {
+            const backupData = { products, history };
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_inventario_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+
+        function importBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = JSON.parse(evt.target.result);
+                    if(data.products && data.history) {
+                        products = data.products;
+                        history = data.history;
+                        renderAll();
+                        alert("¡Respaldo JSON restaurado con éxito!");
+                    } else {
+                        alert("El archivo no tiene el formato correcto.");
+                    }
+                } catch (err) {
+                    alert("Error al leer el archivo JSON.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Codigo,Producto,Categoria,Marca,Precio,Stock,Total\n";
+            
+            products.forEach(p => {
+                csvContent += `"${p.code}","${p.name}","${p.category}","${p.brand}",${p.price},${p.stock},${p.price * p.stock}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const a = document.createElement('a');
+            a.href = encodedUri;
+            a.download = `reporte_inventario_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
